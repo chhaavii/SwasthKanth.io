@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OralScan AI — Pre-Cancer Screening System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e14;
+    --bg2: #111720;
+    --bg3: #1a2130;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(255,255,255,0.18);
+    --text: #e8edf5;
+    --text-muted: #6b7a90;
+    --text-dim: #3d4d62;
+    --green: #22c97a;
+    --green-bg: rgba(34,201,122,0.10);
+    --green-border: rgba(34,201,122,0.25);
+    --yellow: #f5c842;
+    --yellow-bg: rgba(245,200,66,0.10);
+    --yellow-border: rgba(245,200,66,0.25);
+    --red: #f04040;
+    --red-bg: rgba(240,64,64,0.10);
+    --red-border: rgba(240,64,64,0.25);
+    --accent: #3b82f6;
+    --accent-bg: rgba(59,130,246,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .status-pill {
+    font-size: 12px;
+    font-family: var(--mono);
+    background: var(--green-bg);
+    color: var(--green);
+    border: 1px solid var(--green-border);
+    padding: 4px 12px;
+    border-radius: 100px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    display: grid;
+    grid-template-columns: 320px 1fr 340px;
+    grid-template-rows: 1fr;
+    height: calc(100vh - 60px);
+    overflow: hidden;
+  }
+
+  .panel {
+    padding: 1.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bg3) transparent;
+  }
+
+  .panel-left { border-right: 1px solid var(--border); background: var(--bg2); }
+  .panel-center { background: var(--bg); display: flex; flex-direction: column; }
+  .panel-right { border-left: 1px solid var(--border); background: var(--bg2); }
+
+  /* ===== SECTION LABELS ===== */
+  .section-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ===== FORM ===== */
+  .form-group { margin-bottom: 1.25rem; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.3px;
+  }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus, select:focus {
+    border-color: var(--border-active);
+  }
+
+  select { cursor: pointer; }
+  select option { background: var(--bg3); }
+
+  .radio-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .radio-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    text-align: center;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-muted);
+    user-select: none;
+  }
+
+  .radio-btn.active {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+  /* ===== PATIENT BADGE ===== */
+  .patient-badge {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .patient-badge.show { display: block; }
+  .patient-badge-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .patient-badge-info { font-size: 12px; color: var(--text-muted); }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    outline: none;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    width: 100%;
+    padding: 13px;
+  }
+
+  .btn-primary:hover { background: #2563eb; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-capture {
+    background: var(--red);
+    color: white;
+    font-size: 15px;
+    padding: 14px 28px;
+    border-radius: var(--radius);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-capture:hover { background: #d63030; }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border-active);
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .btn-outline:hover { background: var(--bg3); }
+
+  .btn-success {
+    background: var(--green);
+    color: #0a1a10;
+    font-weight: 600;
+    width: 100%;
+    padding: 13px;
+  }
+
+  .btn-success:hover { background: #1aad68; }
+
+  /* ===== CAMERA SECTION ===== */
+  .camera-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    gap: 1rem;
+  }
+
+  .camera-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .camera-title {
+    font-size: 10px;
+    font-family: var(--mono);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .camera-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  .badge-live {
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid var(--red-border);
+  }
+
+  .badge-demo {
+    background: var(--yellow-bg);
+    color: var(--yellow);
+    border: 1px solid var(--yellow-border);
+  }
+
+  /* ===== VIDEO WRAPPER ===== */
+  .video-wrapper {
+    position: relative;
+    flex: 1;
+    background: #000;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #video, #demoImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  #demoImg { display: none; object-fit: contain; background: #000; }
+
+  #overlayCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  .camera-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .cam-icon { font-size: 48px; opacity: 0.4; }
+
+  /* ===== CONTROLS ===== */
+  .camera-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .mode-tabs {
+    display: flex;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .tab {
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    user-select: none;
+    border: none;
+    background: transparent;
+    font-family: var(--font);
+  }
+
+  .tab.active { background: var(--bg3); color: var(--text); }
+
+  .upload-area {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .upload-area.show { display: flex; }
+
+  .sample-btn {
+    padding: 6px 12px;
+    font-size: 11px;
+    border-radius: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: var(--font);
+    transition: all 0.2s;
+  }
+
+  .sample-btn:hover { border-color: var(--border-active); color: var(--text); }
+
+  /* ===== RESULTS PANEL ===== */
+  .result-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    gap: 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .result-icon-empty { font-size: 40px; opacity: 0.3; }
+
+  /* ===== RISK DISPLAY ===== */
+  .risk-card {
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    border: 1px solid;
+    display: none;
+  }
+
+  .risk-card.show { display: block; }
+  .risk-card.green { background: var(--green-bg); border-color: var(--green-border); }
+  .risk-card.yellow { background: var(--yellow-bg); border-color: var(--yellow-border); }
+  .risk-card.red { background: var(--red-bg); border-color: var(--red-border); }
+
+  .risk-level {
+    font-size: 11px;
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .risk-card.green .risk-level { color: var(--green); }
+  .risk-card.yellow .risk-level { color: var(--yellow); }
+  .risk-card.red .risk-level { color: var(--red); }
+
+  .risk-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .risk-card.green .risk-title { color: var(--green); }
+  .risk-card.yellow .risk-title { color: var(--yellow); }
+  .risk-card.red .risk-title { color: var(--red); }
+
+  .risk-msg { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+  /* ===== CONFIDENCE BAR ===== */
+  .confidence-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .conf-label { font-size: 11px; color: var(--text-muted); min-width: 80px; }
+  .conf-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .green .conf-fill { background: var(--green); }
+  .yellow .conf-fill { background: var(--yellow); }
+  .red .conf-fill { background: var(--red); }
+  .conf-val { font-size: 11px; font-family: var(--mono); color: var(--text-muted); }
+
+  /* ===== CAPTURED IMAGE ===== */
+  .captured-thumb {
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    display: none;
+    margin-bottom: 1rem;
+  }
+
+  .captured-thumb.show { display: block; }
+  .captured-thumb canvas { width: 100%; display: block; }
+
+  /* ===== DETAIL ROWS ===== */
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  .detail-row:last-child { border-bottom: none; }
+  .detail-key { color: var(--text-muted); }
+  .detail-val { font-weight: 500; font-family: var(--mono); font-size: 12px; }
+
+  /* ===== WARNINGS ===== */
+  .warning-box {
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 12px;
+    color: var(--red);
+    margin-bottom: 1rem;
+    display: none;
+    line-height: 1.5;
+  }
+
+  .warning-box.show { display: block; }
+
+  /* ===== RECOMMENDATION ===== */
+  .rec-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .rec-box.show { display: block; }
+  .rec-box strong { color: var(--text); }
+
+  /* ===== MODAL ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-backdrop.show { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border-active);
+    border-radius: var(--radius);
+    padding: 2rem;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-icon { font-size: 48px; margin-bottom: 1rem; }
+  .modal-title { font-size: 20px; font-weight: 600; margin-bottom: 0.5rem; }
+  .modal-msg { font-size: 14px; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; }
+
+  /* ===== PROGRESS ===== */
+  .analyze-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    border-radius: var(--radius);
+    backdrop-filter: blur(2px);
+    z-index: 10;
+  }
+
+  .analyze-overlay.show { display: flex; }
+
+  .scan-ring {
+    width: 64px;
+    height: 64px;
+    border: 3px solid rgba(59,130,246,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .scan-text { font-size: 13px; color: var(--text-muted); font-family: var(--mono); }
+
+  /* ===== STEPS ===== */
+  .step-indicator {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .step-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border-active);
+    transition: all 0.3s;
+  }
+
+  .step-dot.active { background: var(--accent); width: 20px; border-radius: 3px; }
+  .step-dot.done { background: var(--green); }
+
+  /* ===== FILE INPUT ===== */
+  input[type="file"] { display: none; }
+
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    font-family: var(--font);
+  }
+
+  .file-label:hover { border-color: var(--border-active); color: var(--text); }
+
+  /* ===== SAMPLE IMAGES ROW ===== */
+  .sample-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto; height: auto; overflow: auto; }
+    .panel { overflow-y: visible; }
+    .panel-left, .panel-right { border: none; border-bottom: 1px solid var(--border); }
+    .video-wrapper { min-height: 260px; }
+    .camera-area { min-height: 400px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🦷</div>
+    OralScan AI
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span style="font-size:12px;color:var(--text-muted)">Pre-Cancer Detection System</span>
+    <div class="status-pill"><div class="status-dot"></div>System Ready</div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ===== LEFT: PATIENT FORM ===== -->
+  <div class="panel panel-left">
+    <div class="section-label">01 — Patient Details</div>
+
+    <div class="step-indicator" id="stepIndicator">
+      <div class="step-dot active" id="s1"></div>
+      <div class="step-dot" id="s2"></div>
+      <div class="step-dot" id="s3"></div>
+    </div>
+
+    <div id="patientBadge" class="patient-badge">
+      <div class="patient-badge-name" id="badgeName">—</div>
+      <div class="patient-badge-info" id="badgeInfo">—</div>
+    </div>
+
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="patName" placeholder="Enter patient name" />
+    </div>
+
+    <div class="form-group">
+      <label>Age</label>
+      <input type="number" id="patAge" placeholder="Age" min="1" max="120" />
+    </div>
+
+    <div class="form-group">
+      <label>Gender</label>
+      <select id="patGender">
+        <option value="">Select gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+        <option>Prefer not to say</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Tobacco Use</label>
+      <div class="radio-group">
+        <div class="radio-btn" id="rb-no" onclick="setTobacco(false)">No</div>
+        <div class="radio-btn" id="rb-yes" onclick="setTobacco(true)">Yes</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Tobacco Type (if yes)</label>
+      <select id="patTobType">
+        <option value="">—</option>
+        <option>Cigarettes</option>
+        <option>Chewing tobacco</option>
+        <option>Betel nut (Paan)</option>
+        <option>Gutkha</option>
+        <option>Bidi</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Alcohol Use</label>
+      <div class="radio-group">
+        <div class="radio-btn" id="ra-no" onclick="setAlcohol(false)">No</div>
+        <div class="radio-btn" id="ra-yes" onclick="setAlcohol(true)">Yes</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="form-group">
+      <label>Chief Complaint</label>
+      <select id="patComplaint">
+        <option value="">None / Routine Screening</option>
+        <option>White patch in mouth</option>
+        <option>Red patch in mouth</option>
+        <option>Ulcer not healing</option>
+        <option>Burning sensation</option>
+        <option>Difficulty swallowing</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Duration of symptoms</label>
+      <select id="patDuration">
+        <option value="">—</option>
+        <option>&lt; 2 weeks</option>
+        <option>2–4 weeks</option>
+        <option>1–3 months</option>
+        <option>&gt; 3 months</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+    <button class="btn btn-primary" onclick="savePatient()">Save &amp; Proceed to Scan →</button>
+
+    <div style="margin-top:1.5rem">
+      <div class="section-label" style="margin-bottom:0.75rem">Screening ID</div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text-muted)" id="screenId">—</div>
+    </div>
+  </div>
+
+  <!-- ===== CENTER: CAMERA ===== -->
+  <div class="panel-center">
+    <div class="camera-area">
+      <div class="camera-header">
+        <div class="camera-title">02 — Live Scan / Image</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="mode-tabs">
+            <button class="tab active" id="tabLive" onclick="switchMode('live')">Webcam</button>
+            <button class="tab" id="tabUpload" onclick="switchMode('upload')">Upload</button>
+          </div>
+          <div class="camera-badge badge-live" id="modeBadge">● LIVE</div>
+        </div>
+      </div>
+
+      <!-- Mode controls -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <!-- Live mode -->
+        <div id="liveModeControls" style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-outline" onclick="startCamera()">Start Camera</button>
+          <button class="btn btn-outline" onclick="stopCamera()">Stop</button>
+        </div>
+        <!-- Upload mode -->
+        <div class="upload-area" id="uploadModeControls">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <label class="file-label" for="fileInput">📁 Upload Image</label>
+            <input type="file" id="fileInput" accept="image/*" onchange="loadImage(event)">
+            <div class="sample-row">
+              <button class="sample-btn" onclick="loadSample(0)">Sample 1 — Healthy</button>
+              <button class="sample-btn" onclick="loadSample(1)">Sample 2 — Leukoplakia</button>
+              <button class="sample-btn" onclick="loadSample(2)">Sample 3 — Erythroplakia</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Video wrapper -->
+      <div class="video-wrapper" id="videoWrapper">
+        <video id="video" autoplay playsinline muted style="display:none"></video>
+        <img id="demoImg" alt="Demo oral image" />
+        <canvas id="overlayCanvas"></canvas>
+        <div class="analyze-overlay" id="analyzeOverlay">
+          <div class="scan-ring"></div>
+          <div class="scan-text">Analyzing image...</div>
+        </div>
+        <div class="camera-placeholder" id="camPlaceholder">
+          <div class="cam-icon">📷</div>
+          <div>Start webcam or upload an image<br>to begin screening</div>
+        </div>
+      </div>
+
+      <!-- Guide overlay toggle info -->
+      <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <div style="font-size:12px;color:var(--text-dim)">
+          Position patient's open mouth within the guide frame
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" style="font-size:12px;padding:8px 14px" onclick="toggleGuide()">Toggle Guide</button>
+          <button class="btn btn-capture" id="captureBtn" onclick="captureAndAnalyze()" disabled>
+            ⬤ Capture &amp; Analyze
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT: RESULTS ===== -->
+  <div class="panel panel-right">
+    <div class="section-label">03 — Screening Results</div>
+
+    <div class="result-empty" id="resultEmpty">
+      <div class="result-icon-empty">🔬</div>
+      <div>No analysis yet.<br>Capture an image to begin.</div>
+    </div>
+
+    <!-- Risk card -->
+    <div class="risk-card" id="riskCard">
+      <div class="risk-level" id="riskLevel">—</div>
+      <div class="risk-title" id="riskTitle">—</div>
+      <div class="risk-msg" id="riskMsg">—</div>
+      <div class="confidence-row">
+        <div class="conf-label">Confidence</div>
+        <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+        <div class="conf-val" id="confVal">0%</div>
+      </div>
+    </div>
+
+    <!-- Captured thumb -->
+    <div class="captured-thumb" id="capturedThumb">
+      <canvas id="resultCanvas"></canvas>
+    </div>
+
+    <!-- Warning for tobacco users -->
+    <div class="warning-box" id="tobaccoWarn">
+      ⚠️ <strong>Tobacco use detected.</strong> Tobacco is a major risk factor for oral cancer. This patient should be counselled on tobacco cessation immediately.
+    </div>
+
+    <!-- Recommendation -->
+    <div class="rec-box" id="recBox">
+      <div id="recText">—</div>
+    </div>
+
+    <!-- Details table -->
+    <div id="detailsTable" style="display:none;margin-bottom:1rem">
+      <div class="detail-row"><span class="detail-key">Lesion detected</span><span class="detail-val" id="dLesion">—</span></div>
+      <div class="detail-row"><span class="detail-key">Lesion type</span><span class="detail-val" id="dType">—</span></div>
+      <div class="detail-row"><span class="detail-key">Affected area</span><span class="detail-val" id="dArea">—</span></div>
+      <div class="detail-row"><span class="detail-key">AI model</span><span class="detail-val">SimNet v1.0</span></div>
+      <div class="detail-row"><span class="detail-key">Screened on</span><span class="detail-val" id="dDate">—</span></div>
+    </div>
+
+    <!-- Actions -->
+    <div id="actionBtns" style="display:none;flex-direction:column;gap:10px">
+      <button class="btn btn-success" onclick="generatePDF()">⬇ Download PDF Report</button>
+      <button class="btn btn-outline" onclick="resetScan()">New Scan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOBACCO WARNING MODAL ===== -->
+<div class="modal-backdrop" id="tobaccoModal">
+  <div class="modal" style="border-color:var(--red-border)">
+    <div class="modal-icon">🚨</div>
+    <div class="modal-title">High-Risk Alert</div>
+    <div class="modal-msg">
+      This patient uses <strong id="modalTobType">tobacco</strong> and a suspicious lesion has been detected.<br><br>
+      Tobacco use significantly increases the risk of oral pre-cancer and cancer. Immediate clinical evaluation is strongly recommended.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Acknowledge</button>
+      <button class="btn" style="background:var(--red);color:white" onclick="closeModal()">Refer Patient</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
